@@ -1,0 +1,70 @@
+{
+  "name": "@touchque/react-native",
+  "version": "1.0.0",
+  "description": "Touchque Mobile SDK for React Native: your own app approves for your users (white-label, end-to-end encrypted, hardware-signed)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Touchque/touchque-react-native.git"
+  },
+  "homepage": "https://touchque.com",
+  "bugs": {
+    "url": "https://github.com/Touchque/touchque-react-native/issues"
+  },
+  "license": "MIT",
+  "author": "Touchque",
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "ios",
+    "android/build.gradle",
+    "android/src",
+    "plugin",
+    "app.plugin.js",
+    "touchque-react-native.podspec",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "test": "vitest run",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm run typecheck && npm test"
+  },
+  "keywords": [
+    "touchque",
+    "react-native",
+    "expo",
+    "mfa",
+    "push-approval",
+    "authenticator",
+    "white-label"
+  ],
+  "peerDependencies": {
+    "expo": ">=58.0.0",
+    "react": ">=19.0.0",
+    "react-native": ">=0.88.0"
+  },
+  "peerDependenciesMeta": {
+    "expo": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@expo/config-plugins": "~58.0.13",
+    "@types/node": "^22.20.5",
+    "@types/react": "^19.3.0",
+    "react": "^19.3.0",
+    "react-native": "0.88.1",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
+    "vitest": "^2.1.9"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

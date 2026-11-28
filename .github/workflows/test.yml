@@ -1,0 +1,109 @@
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ['22', '24']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck # the source and the tests
+      - run: npm test
+      - run: npm run build
+      # npm pack builds dist/ itself (prepack). The package is dist/, the native glue, the Expo plugin, the podspec,
+      # README, LICENSE and CHANGELOG: never the TypeScript source, the example or the tests.
+      - name: Pack
+        run: |
+          rm -rf dist
+          npm pack --dry-run --silent > /dev/null
+          test -f dist/index.js
+          test -f dist/index.d.ts
+          npm pack --dry-run --json --ignore-scripts > "$RUNNER_TEMP/pack.json"
+          node .github/scripts/check-pack.mjs "$RUNNER_TEMP/pack.json"
+
+  # The config plugin in a new Expo app, the way an app runs it: `npx expo prebuild` with the packed package. Then,
+  # once the native SDKs are released, the native glue builds against them on both platforms.
+  expo:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: touchque-react-native
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Pack the package
+        working-directory: touchque-react-native
+        run: npm ci && npm pack --pack-destination "$RUNNER_TEMP"
+      - name: A new Expo SDK 58 app with the plugin
+        run: |
+          npx --yes create-expo-app@5.0.0 app --template blank-typescript@sdk-58 --no-install
+          cd app
+          npm install
+          npm install "$RUNNER_TEMP"/touchque-react-native-*.tgz
+          node -e '
+            const fs = require("fs");
+            const app = JSON.parse(fs.readFileSync("app.json", "utf8"));
+            app.expo.plugins = [...(app.expo.plugins || []), "@touchque/react-native"];
+            app.expo.ios = { ...app.expo.ios, bundleIdentifier: "com.example.touchque" };
+            app.expo.android = { ...app.expo.android, package: "com.example.touchque" };
+            fs.writeFileSync("app.json", JSON.stringify(app, null, 2));
+          '
+          npx expo prebuild --no-install --clean
+          node ../touchque-react-native/.github/scripts/check-expo-prebuild.mjs .
+        env:
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'
+      - name: Native SDKs released
+        id: native
+        run: |
+          android="$(sed -n "s/.*touchqueAndroidVersion', '\([^']*\)'.*/\1/p" touchque-react-native/android/build.gradle)"
+          ios="$(sed -n "s/.*DEFAULT_POD = { git: '[^']*', tag: '\([^']*\)' }.*/\1/p" touchque-react-native/plugin/withTouchque.js)"
+          if curl -sfI "https://repo1.maven.org/maven2/com/touchque/touchque-android/$android/touchque-android-$android.pom" > /dev/null; then
+            echo "android=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::com.touchque:touchque-android:$android is not on Maven Central yet: the Android build is skipped"
+          fi
+          if GIT_TERMINAL_PROMPT=0 git ls-remote --exit-code --tags https://github.com/Touchque/touchque-ios.git "refs/tags/$ios" > /dev/null; then
+            echo "ios=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::touchque-ios has no tag $ios yet: the iOS build is skipped"
+          fi
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        if: runner.os == 'Linux' && steps.native.outputs.android == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Android build of the module
+        if: runner.os == 'Linux' && steps.native.outputs.android == 'true'
+        working-directory: app/android
+        run: ./gradlew :touchque_react-native:compileDebugKotlin --no-daemon
+      - name: iOS build of the pod
+        if: runner.os == 'macOS' && steps.native.outputs.ios == 'true'
+        working-directory: app/ios
+        run: |
+          pod install
+          xcodebuild -workspace *.xcworkspace -scheme touchque-react-native -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

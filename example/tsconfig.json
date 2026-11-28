@@ -1,0 +1,21 @@
+{
+  "extends": "@react-native/typescript-config",
+  "include": [
+    "**/*.ts",
+    "**/*.tsx"
+  ],
+  "exclude": [
+    "**/node_modules",
+    "**/Pods"
+  ],
+  "compilerOptions": {
+    "types": [
+      "react-native"
+    ],
+    "paths": {
+      "@touchque/react-native": [
+        "../dist/index.d.ts"
+      ]
+    }
+  }
+}

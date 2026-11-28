@@ -1,0 +1,41 @@
+// The Android half of @touchque/react-native. The SDK itself is com.touchque:touchque-android from Maven Central
+// (its TouchqueBridge does the work). An app can pin another version with ext.touchqueAndroidVersion.
+buildscript {
+  ext.safeExtGet = { prop, fallback -> rootProject.ext.has(prop) ? rootProject.ext.get(prop) : fallback }
+  repositories {
+    google()
+    mavenCentral()
+  }
+  dependencies {
+    classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:${safeExtGet('kotlinVersion', '2.2.0')}"
+  }
+}
+
+apply plugin: 'com.android.library'
+apply plugin: 'org.jetbrains.kotlin.android'
+
+android {
+  namespace 'com.touchque.reactnative'
+  compileSdk safeExtGet('compileSdkVersion', 36)
+
+  defaultConfig {
+    // The Touchque SDK: 26 (the hardware approval key needs 30).
+    minSdkVersion Math.max(26, safeExtGet('minSdkVersion', 26))
+  }
+
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+}
+
+repositories {
+  google()
+  mavenCentral()
+}
+
+dependencies {
+  implementation 'com.facebook.react:react-android'
+  implementation "com.touchque:touchque-android:${safeExtGet('touchqueAndroidVersion', '1.0.0')}"
+  implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
+}

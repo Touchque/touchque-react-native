@@ -1,0 +1,35 @@
+buildscript {
+    ext {
+        buildToolsVersion = "37.0.0"
+        minSdkVersion = 26
+        compileSdkVersion = 37
+        targetSdkVersion = 36
+        ndkVersion = "27.1.12297006"
+        kotlinVersion = "2.2.0"
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath("com.android.tools.build:gradle")
+        classpath("com.facebook.react:react-native-gradle-plugin")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")
+    }
+}
+
+apply plugin: "com.facebook.react.rootproject"
+
+// com.touchque:touchque-android comes from Maven Central. Opt-in, for working on the native SDK:
+// TOUCHQUE_ANDROID_MAVEN_LOCAL=true takes the com.touchque:touchque-android you published with
+// `./gradlew :touchque:publishToMavenLocal` in a clone of https://github.com/Touchque/touchque-android
+// (only the com.touchque group comes from your local Maven repository).
+allprojects {
+    repositories {
+        if (providers.environmentVariable('TOUCHQUE_ANDROID_MAVEN_LOCAL').orNull == 'true') {
+            mavenLocal {
+                content { includeGroup('com.touchque') }
+            }
+        }
+    }
+}

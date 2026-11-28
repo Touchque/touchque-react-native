@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+*.tgz
+
+# Environment
+.env
+.env.*
+
+# Signing keys, certificates and push credentials: never commit them. The example's debug.keystore is React
+# Native's public template debug key (not a secret), kept so that the example builds out of the box.
+*.keystore
+!example/android/app/debug.keystore
+*.jks
+*.p12
+*.p8
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+
+# OS and IDE files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+xcuserdata/
+
+# Android
+local.properties
+.gradle/
+.cxx/
+.kotlin/
+*.hprof
+
+# iOS
+Pods/
+DerivedData/
+
+# Example app
+example/.bundle/
+example/vendor/
+
+# Logs and coverage
+*.log
+coverage/
