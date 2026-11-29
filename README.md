@@ -34,7 +34,8 @@ npm install @touchque/react-native
 
 The native SDKs come from their own releases: the `Touchque` pod from the
 [touchque-ios](https://github.com/Touchque/touchque-ios) repository (git tag `1.0.0`; the Expo plugin adds its Podfile
-line, a React Native CLI app adds it by hand), and `com.touchque:touchque-android:1.0.0` from Maven Central (Gradle
+line; a React Native CLI app without Expo adds
+`pod 'Touchque', :git => 'https://github.com/Touchque/touchque-ios.git', :tag => '1.0.0'` to its `ios/Podfile` by hand), and `com.touchque:touchque-android:1.0.0` from Maven Central (Gradle
 resolves it).
 
 ### Expo
